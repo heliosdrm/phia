@@ -77,3 +77,42 @@ getOffset.default <- function(model){
 	}else NULL
 }
 getOffset <- function(model){UseMethod("getOffset")}
+
+# Obtain factor levels from model and optional intra-subjects data
+getAllXLevels <- function(model, dots){
+	xlevels <- getXLevels(model)
+	if ("idata" %in% names(dots)){
+		xlevels <- c(xlevels, getXLevels.list(dots$idata))
+	}
+	return(xlevels)
+}
+
+# Warn when specified factor arguments refer to non-factor model variables or unknown names
+checkSpecifiedFactors <- function(model, specified, factor.names, dots){
+	specified <- unlist(specified)
+	invalid <- unique(specified[!(specified %in% factor.names)])
+	if (length(invalid) > 0L){
+		caller <- sys.call(-1L)
+		model.vars <- getPredictors(model)
+		idata.vars <- if ("idata" %in% names(dots)) names(dots$idata) else character(0)
+		not.factors <- invalid[invalid %in% model.vars]
+		not.factor.idata <- invalid[(invalid %in% idata.vars) & !(invalid %in% model.vars)]
+		not.in.model <- invalid[!(invalid %in% c(model.vars, idata.vars))]
+		if (length(not.factors) > 0L){
+			msg <- paste0("The following variables in the model are not factors and will be ignored: ",
+				paste(not.factors, collapse=", "),
+				". Use 'slope' for numeric covariates.")
+			warning(simpleWarning(msg, caller))
+		}
+		if (length(not.factor.idata) > 0L){
+			msg <- paste0("The following variables in 'idata' are not factors and will be ignored: ",
+				paste(not.factor.idata, collapse=", "), ".")
+			warning(simpleWarning(msg, caller))
+		}
+		if (length(not.in.model) > 0L){
+			msg <- paste0("Some factors are not in the model and will be ignored: ",
+				paste(not.in.model, collapse=", "), ".")
+			warning(simpleWarning(msg, caller))
+		}
+	}
+}

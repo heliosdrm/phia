@@ -37,14 +37,13 @@ residcontr <- function(levels,abbrev.names){
 
 testInteractions <- function(model, pairwise=NULL, fixed=NULL, residual=NULL, across=NULL, custom=NULL, slope=NULL, adjustment=NULL, label.factors=FALSE, abbrev.levels=FALSE, ...){
 	# Levels in existing factors
-	xlevels <-  getXLevels(model)
 	dots <- list(...)
-	# Include within-subjects factors, if they are defined
-	if ("idata" %in% names(dots)) xlevels <- c(xlevels, lapply(dots$idata, levels))
+	xlevels <- getAllXLevels(model, dots)
 	if (missing(pairwise) && missing(fixed) && missing(residual) && missing (across) && missing(custom)) pairwise=names(xlevels)
 	# Check the factors specified in the arguments
-	if (!all(c(pairwise,fixed,across,names(custom)) %in% names(xlevels))){
-		warning("Some factors with specified contrasts are not in the model and will be ignored.")
+	specified <- c(pairwise, fixed, residual, across, names(custom))
+	if (!all(specified %in% names(xlevels))){
+		checkSpecifiedFactors(model, specified, names(xlevels), dots)
 		pairwise <- pairwise[pairwise %in% names(xlevels)]
 		fixed <- fixed[fixed %in% names(xlevels)]
 		residual <- residual[residual %in% names(xlevels)]
@@ -81,13 +80,13 @@ testInteractions <- function(model, pairwise=NULL, fixed=NULL, residual=NULL, ac
 	# The result will be an anova table built by testFactors
 	anova.table <- NULL
 	# Argument test.formula for testFactors
-	if (is.null(across) && is.null(slope)){
+	if (length(across) == 0L && length(slope) == 0L){
 		terms.formula <- ~1
 		terms.message <- ""
 	}else{
 		terms.formula <- paste(c(across,slope),collapse=":")
 		terms.formula <- as.formula(paste("~0 +",terms.formula))
-		terms.message <- if (is.null(slope)) "" else paste("Adjusted slope for",paste(slope,collapse=":"),"\n")
+		terms.message <- if (length(slope) == 0L) "" else paste("Adjusted slope for",paste(slope,collapse=":"),"\n")
 	}
 	for (i in seq(1,max(1,nc))){
 		# Run testFactors to obtain adjustes terms and the anova table

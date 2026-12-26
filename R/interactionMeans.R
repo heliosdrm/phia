@@ -1,12 +1,10 @@
 interactionMeans <- function(model, factors=names(xlevels), slope=NULL, ...){
 	# Levels in existing factors
-	xlevels <-  getXLevels(model)
 	dots <- list(...)
-	# Include within-subjects factors, if they are defined
-	if ("idata" %in% names(dots)) xlevels <- c(xlevels, lapply(dots$idata, levels))
+	xlevels <- getAllXLevels(model, dots)
 	# Check the factors specified in the arguments
+	checkSpecifiedFactors(model, factors, names(xlevels), dots)
 	specified.factors <- match(factors,names(xlevels))
-	if (any(is.na(specified.factors))) warning("Some factors are not in the model and will be ignored")
 	xlevels <- xlevels[sort(specified.factors)]
 	# Create diagonal matrices sized as the number of factor levels
 	nlev <- sapply(xlevels,length)
@@ -31,7 +29,7 @@ interactionMeans <- function(model, factors=names(xlevels), slope=NULL, ...){
 	tf <- testFactors(model,fdiags,terms.formula=terms.formula,lht=FALSE,...)
 	interactions.table <- tf$terms[[1]]$adjusted.values
 	se.table <- tf$terms[[1]]$std.error
-	interactions.dataframe <- if (is.null(factors)) as.data.frame(matrix(,nrow=1,ncol=0)) else expand.grid(xlevels)
+	interactions.dataframe <- if (length(xlevels) == 0L) as.data.frame(matrix(,nrow=1,ncol=0)) else expand.grid(xlevels)
 	# Define what term is represented in the data frame
 	# (and redefine if it is the link function in a glm)
 	attr(interactions.dataframe,"term") <- term.label
@@ -66,7 +64,7 @@ interactionMeans <- function(model, factors=names(xlevels), slope=NULL, ...){
 		}else stop("Incompatible dimensions of the intra-subjects design")
 	}
 	# Assign more attributes and class for further methods on this object
-	attr(interactions.dataframe,"factors") <- names(interactions.dataframe)[1:nf]
+	attr(interactions.dataframe,"factors") <- if (nf > 0L) names(interactions.dataframe)[1:nf] else character(0)
 	attr(interactions.dataframe,"values") <- names(interactions.dataframe)[seq(nf+1,ncol(interactions.dataframe),by=2)]
 	attr(interactions.dataframe,"se") <- names(interactions.dataframe)[seq(nf+2,ncol(interactions.dataframe),by=2)]
 	# Create a list of covariance matrices for each variable
